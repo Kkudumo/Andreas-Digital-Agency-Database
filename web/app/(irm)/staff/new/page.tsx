@@ -15,7 +15,7 @@ export default async function NewStaff({ searchParams }: { searchParams: Promise
   ]);
   return (
     <>
-      <PageHead title="Add staff member" sub="Creates the record only. A login is linked separately by an administrator." />
+      <PageHead title="Add staff member" sub="Start with an individual staff record. The staff workspace then guides role assignment and activation of a verified login." />
       <Flash error={sp.error} />
       <form action={createStaff} className="card stack">
         <label>Full name<input name="full_name" required /></label>

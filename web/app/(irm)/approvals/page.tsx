@@ -20,7 +20,7 @@ export default async function ApprovalsPage() {
     <div className="scroll"><table>
       <thead><tr><th>Record</th><th>Type</th><th>What</th><th>Requested</th></tr></thead>
       <tbody>{list.map((r) => (
-        <tr key={r.id}><td className="mono"><Link href={rid(r.entity_ada_id)}>{r.entity_ada_id}</Link></td><td>{label(r.kind)}</td><td>{r.summary}</td><td>{fmtDateTime(r.requested_at)}</td></tr>
+        <tr key={r.id}><td className="mono"><Link href={r.kind==='receivables_restatement'?'/reports?report=aging':rid(r.entity_ada_id)}>{r.kind==='receivables_restatement'?'Receivables report':r.entity_ada_id}</Link></td><td>{label(r.kind)}</td><td>{r.summary}</td><td>{fmtDateTime(r.requested_at)}</td></tr>
       ))}</tbody>
     </table></div>
   );

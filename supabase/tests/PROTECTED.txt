@@ -569,3 +569,29 @@ when its author edits a published post it goes back to draft (and leaves the web
 when the CEO edits it, it stays published
 with the capability: exactly the published post, with only its public fields
 ... even when it is published (the division is not public)
+
+# enterprise-governance audit integrity
+audit chain includes old and newly inserted audit rows
+audit chain verifier denied to authenticated users
+audit chain cannot be altered even by owner
+audit chain detects modified historical payload
+
+# exact-file access and factor assurance
+unregistered upload is hidden from Web owner and CEO
+AAL1 can see eligible title metadata but not protected content
+AAL1 direct RPC cannot open protected file
+integrity failed version cannot be fetched directly
+withdrawn version cannot be fetched directly
+
+# immutable receivables reporting
+closed receivables excludes payment recorded after cutoff
+current live aging still includes later payment
+a closed period cannot be silently reclosed
+snapshot rows cannot be deleted even by owner
+finance review does not change the closed report
+original snapshot preserved and revised report shows approved amount
+exactly two distinct signatures on applied revision
+expired correction cannot receive finance signature
+one CEO cannot serve as both signers
+
+restatement approvals use the existing shared queue

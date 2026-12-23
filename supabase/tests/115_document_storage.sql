@@ -41,6 +41,22 @@ select tests.check('names that are not <document>/<version>.<docx|xlsx|pdf> are 
     tests.try('ceo', format($q$ insert into storage.objects (bucket_id, name) values ('avatars', %L) $q$, tests.id('doc:web') || '/' || gen_random_uuid() || '.docx'))),
   'ERR:42501,ERR:42501,ERR:42501,ERR:42501,ERR:42501,ERR:42501');
 
+-- An uploaded object not yet registered is unreadable, even by an otherwise entitled owner.
+select tests.check('unregistered upload is hidden from Web owner and CEO', concat_ws(',',
+  tests.scalar('web_lead', format($q$ select count(*)::text from storage.objects where name like %L $q$, tests.id('doc:web') || '/%')),
+  tests.scalar('ceo', format($q$ select count(*)::text from storage.objects where name like %L $q$, tests.id('doc:web') || '/%'))), '0,0');
+do $$
+declare r record; v text;
+begin
+  for r in select name, split_part(name,'/',1)::uuid doc from storage.objects where bucket_id='documents' order by name loop
+    v := tests.scalar(case when r.doc=tests.id('doc:web') then 'web_lead' else 'ceo' end,
+      format('select document_add_version(%L, ''supabase'', %L, %L, 100, %L)::text',
+        r.doc,r.name,encode(sha256(convert_to(r.name,'UTF8')),'hex'),
+        case when r.name like '%.pdf' then 'application/pdf' when r.name like '%.xlsx' then 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' else 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' end));
+    if v is null or v like 'ERR:%' then raise exception 'fixture registration failed: %',v; end if;
+  end loop;
+end $$;
+
 -- Reading ---------------------------------------------------------------------------------------------------------------------------------------------------------
 select tests.check('the Web owner and the CEO see the Web document''s files; the Tech user and the outsider see none of them',
   concat_ws(',', tests.scalar('web_lead', format($q$ select count(*)::text from storage.objects where name like %L $q$, tests.id('doc:web') || '/%')), tests.scalar('ceo', format($q$ select count(*)::text from storage.objects where name like %L $q$, tests.id('doc:web') || '/%')),
@@ -55,9 +71,10 @@ select tests.check('nobody can rename, overwrite or delete a stored file, not th
     tests.scalar('ceo', format($q$ select count(*)::text from storage.objects where name like %L $q$, tests.id('doc:web') || '/%'))), '0,0,4');
 
 -- The module's own flow: a version is recorded by reference, opened (logged) and the key points at the stored file --------------------------------------------
+select tests.try('web_lead',format($q$ insert into storage.objects(bucket_id,name) values ('documents', %L) $q$,tests.id('doc:web') || '/00000000-0000-4000-8000-0000000000aa.docx'));
 select tests.check('the version is recorded by reference, opened through document_open (which logs it), and the returned key is the stored path',
   tests.scalar('web_lead', format($q$ select (document_add_version(%L, 'supabase', %L, repeat('a', 64), 1234, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'proposal.docx', 'v1')) ->> 'version_no' $q$, tests.id('doc:web'), tests.id('doc:web') || '/00000000-0000-4000-8000-0000000000aa.docx'))
-  || '|' || tests.scalar('web_lead', format($q$ select (document_open(%L, 'read') ->> 'storage_key') = %L || '/00000000-0000-4000-8000-0000000000aa.docx' $q$, tests.id('doc:web'), tests.id('doc:web'))), '1|true');
+  || '|' || tests.scalar('web_lead', format($q$ select (document_open(%L, 'read') ->> 'storage_key') = %L || '/00000000-0000-4000-8000-0000000000aa.docx' $q$, tests.id('doc:web'), tests.id('doc:web'))), '5|true');
 select tests.check('that open was logged against the acting staff member (visible to the CEO)', tests.scalar('ceo', format($q$ select count(*)::text from document_events where document_id = %L and kind = 'opened' and actor_staff_id = %L $q$, tests.id('doc:web'), tests.id('staff:web_lead'))), '1');
 select tests.check('another division gets NULL from document_open, exactly as for a made-up document', tests.same_for('tech_staff', $q$ select coalesce(document_open(%L, 'read')::text, 'null') $q$, tests.id('doc:web'), tests.id('x:random')), 'same');
 select tests.finish();

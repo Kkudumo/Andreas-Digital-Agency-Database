@@ -8,6 +8,7 @@ export default async function IrmLayout({ children }: { children: React.ReactNod
   const items = [
     { href: '/dashboard', label: 'Dashboard', show: true, group: '' },
     { href: '/search', label: 'Search ADA Hub', show: true, group: '' },
+    { href: '/explorer', label: 'Record explorer', show: true, group: '' },
     { href: '/divisions', label: 'All divisions', show: true, group: 'Divisions' },
     { href: '/organization', label: 'Organization', show: true, group: 'Organization & people' },
     { href: '/staff', label: 'Staff', show: true, group: 'Organization & people' },
@@ -26,6 +27,7 @@ export default async function IrmLayout({ children }: { children: React.ReactNod
     { href: '/documents', label: 'Documents', show: canAnywhere(access, 'documents.view'), group: 'Documents' },
     { href: '/approvals', label: 'Approvals', show: true, group: 'Governance' },
     { href: '/consultations', label: 'Consultations', show: canAnywhere(access, 'consultations.view'), group: 'Governance' },
+    { href: '/content', label: 'Website publishing', show: canAnywhere(access, 'content.view') || canAnywhere(access, 'content.create'), group: 'Governance' },
     { href: '/websites', label: 'Websites', show: can(access, 'websites.view') || can(access, 'websites.manage'), group: 'Governance' },
     { href: '/access', label: 'Access control', show: can(access, 'roles.view'), group: 'Governance' },
     { href: '/audit', label: 'Audit log', show: can(access, 'audit.view'), group: 'Governance' },

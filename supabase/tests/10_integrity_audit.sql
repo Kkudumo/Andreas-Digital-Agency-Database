@@ -46,7 +46,9 @@ select tests.check('audit rows cannot be updated, even by the owner',
 select tests.check('audit rows cannot be deleted, even by the owner',
   (select tests.try_owner($q$ delete from audit_log $q$)), 'ERR:42501');
 select tests.check('audit log cannot be truncated, even by the owner',
-  (select tests.try_owner($q$ truncate audit_log $q$)), 'ERR:42501');
+  (select tests.try_owner($q$ truncate audit_log cascade $q$)), 'ERR:42501');
+select tests.check('audit log cannot be truncated without cascade either',
+  (select tests.try_owner($q$ truncate audit_log $q$)), 'ERR:0A000');
 select tests.check('role assignment changes are audited',
   (select (count(*) > 0)::text from audit_log where table_name = 'staff_roles' and action = 'INSERT'), 'true');
 

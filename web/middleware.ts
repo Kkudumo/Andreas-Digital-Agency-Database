@@ -25,8 +25,9 @@ export async function middleware(request: NextRequest) {
   const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
   const isLoginPath = path === LOGIN_PATH || path === '/login';
+  const isInvitePath = path === '/auth/accept-invite';
 
-  if (!data.user && !isLoginPath) {
+  if (!data.user && !isLoginPath && !isInvitePath) {
     return NextResponse.redirect(new URL(LOGIN_PATH, request.url));
   }
   // Keep the legacy path working while making /IMR/login the canonical entry point.
@@ -39,7 +40,7 @@ export async function middleware(request: NextRequest) {
     // authenticator step and sign-out (the login page's sign-out action posts to a login path).
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     const twoStep = aal?.currentLevel === 'aal2';
-    if (!twoStep && path !== '/mfa' && !isLoginPath) {
+    if (!twoStep && path !== '/mfa' && !isLoginPath && !isInvitePath) {
       return NextResponse.redirect(new URL('/mfa', request.url));
     }
     if (twoStep && (isLoginPath || path === '/' || path === '/mfa')) {

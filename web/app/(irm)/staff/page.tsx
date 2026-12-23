@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { requireAccess, can } from '@/lib/access';
 import { createClient } from '@/lib/supabase/server';
 import { Badge, Empty, Flash, PageHead } from '@/components/ui';
@@ -26,7 +27,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHead title="Staff" sub="ADA staff directory" action={can(access, 'staff.create') ? { href: '/staff/new', label: 'Add staff' } : null} />
+      <PageHead title="Staff" sub="Directory, named accounts and division-scoped roles" action={can(access, 'staff.create') ? { href: '/staff/new', label: 'Add staff' } : null} />
       <Flash error={sp.error} ok={sp.ok} />
       <section className="card">
         {staff.length === 0 ? <Empty>No staff records.</Empty> : (
@@ -36,7 +37,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
               {staff.map((s) => (
                 <tr key={s.id}>
                   <td className="mono">{s.ada_id}</td>
-                  <td><b>{s.full_name}</b><div className="muted small">{s.email}{s.work_phone ? ` · ${s.work_phone}` : ''}</div></td>
+                  <td><Link href={`/staff/${s.id}`}><b>{s.full_name}</b></Link><div className="muted small">{s.email}{s.work_phone ? ` · ${s.work_phone}` : ''}</div></td>
                   <td>{s.position?.title ?? '—'}</td>
                   <td>{s.division?.name ?? '—'}</td>
                   <td><Badge v={s.employment_status} /></td>

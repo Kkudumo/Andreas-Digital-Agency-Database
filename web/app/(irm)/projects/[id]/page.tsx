@@ -6,6 +6,7 @@ import { Badge, Flash, PageHead } from '@/components/ui';
 import { AttachPanel, IdLink, KV, LinkTable, Return, Section, Status, Transitions, getCatalogue, getDivisions } from '@/components/panels';
 import { addProjectServiceAction, createTaskAction, projectTransitionAction, setProjectFinancialsAction } from '../../actions';
 import { fmtDate } from '@/lib/format';
+import ProjectDocumentBrowser, { type ProjectDocumentCard } from '@/components/office/project-document-browser';
 
 const NEXT: Record<string, string[]> = {
   proposed: ['approved', 'cancelled'], approved: ['active', 'on_hold', 'cancelled'], active: ['on_hold', 'completed', 'cancelled'],
@@ -98,6 +99,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         <LinkTable rows={v.payments} cols={[{ head: 'Payment', render: (p) => <span className="mono">{p.id}</span> }, { head: 'Status', render: (p) => <Status r={p} /> }, { head: 'Amount', render: (p) => money(p.amount, p.currency) }, { head: 'Received', render: (p) => fmtDate(p.received_on) }]} />
       </Section>
 
+      <div id="project-documents"><Section title="Documents" count={v.documents?.length}><ProjectDocumentBrowser projectId={id} documents={(v.documents ?? []).filter((d: Rec) => typeof d.document === "string").map((d: Rec): ProjectDocumentCard => ({ document: d.document, title: d.title, type: d.type ?? null, status: d.status ?? null, classification: d.classification ?? null }))} /></Section></div>
+
       <div className="grid g2">
         <Section title="Contacts" count={v.contacts?.length}><LinkTable rows={(v.contacts ?? []).map((c: Rec, i: number) => ({ ...c, id: i }))} cols={[{ head: 'Name', render: (c) => <b>{c.name}</b> }, { head: 'Role', key: 'role' }, { head: 'Email', key: 'email' }]} /></Section>
         <Section title="Staff" count={v.staff?.length}><LinkTable rows={(v.staff ?? []).map((c: Rec, i: number) => ({ ...c, id: i }))} cols={[{ head: 'Name', render: (c) => <b>{c.name}</b> }, { head: 'Role', key: 'role' }]} /></Section>
@@ -115,7 +118,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         </Section>
         <Section title="Assets" count={v.assets?.length}><LinkTable rows={v.assets} cols={[{ head: 'Asset', render: (a) => <Link href={rid(a.id)}><b>{a.name}</b></Link> }, { head: 'Status', render: (a) => <Status r={a} /> }, { head: 'Condition', key: 'condition' }]} /></Section>
         <Section title="Tickets" count={v.tickets?.length}><LinkTable rows={v.tickets} cols={[{ head: 'Ticket', render: (t) => <Link href={rid(t.id)}><b>{t.title}</b></Link> }, { head: 'Status', render: (t) => <Status r={t} /> }, { head: 'Priority', key: 'priority' }]} /></Section>
-        <Section title="Documents" count={v.documents?.length}><LinkTable rows={v.documents} cols={[{ head: 'Document', render: (d) => <Link href={rid(d.document)}><b>{d.title}</b></Link> }, { head: 'Type', key: 'type' }, { head: 'Status', render: (d) => <Status r={d} /> }]} /></Section>
+
         <Section title="Communications (metadata only)" count={v.communications?.length}><LinkTable rows={v.communications} cols={[{ head: 'Thread', render: (c) => <Link className="mono" href={rid(c.thread)}>{c.thread}</Link> }, { head: 'Status', render: (c) => <Status r={c} /> }, { head: 'Messages', key: 'messages' }, { head: 'Last', render: (c) => fmtDate(c.last_occurred) }]} /></Section>
         <Section title="Domains" count={v.domains?.length}><LinkTable rows={v.domains} cols={[{ head: 'Domain', render: (d) => <Link href={rid(d.domain)}><b>{d.name}</b></Link> }, { head: 'Status', render: (d) => <Status r={d} /> }, { head: 'Expires', render: (d) => fmtDate(d.expires_on) }]} /></Section>
       </div>

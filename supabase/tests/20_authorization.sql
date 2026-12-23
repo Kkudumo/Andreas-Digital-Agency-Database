@@ -71,15 +71,16 @@ select tests.check('Admin cannot change account status without staff.manage_acco
 select tests.check('Admin cannot create an already-active account',
   tests.try('admin', $q$ insert into staff (full_name, email, account_status) values ('N', 'n@ada.test', 'active') $q$), 'ERR:42501');
 select tests.check('Admin can create an invited staff record',
-  tests.try('admin', $q$ insert into staff (full_name, email) values ('Newbie', 'newbie@ada.test') $q$), 'ok');
+  tests.try('admin', $q$ insert into staff (full_name, email) values ('Newbie', 'outsider@ada.test') $q$), 'ok');
 select tests.check('Staff cannot change their own account status',
   pg_temp.affected('web_staff', $q$ update staff set account_status = 'active' where email = 'web_staff@ada.test' $q$), '0');
-select tests.check('Admin cannot link logins', tests.try('admin', $q$ select link_staff_account((select id from staff where email = 'newbie@ada.test'), 'outsider@ada.test') $q$), 'ERR:42501');
+select tests.check('Admin cannot link logins', tests.try('admin', $q$ select link_staff_account((select id from staff where email = 'outsider@ada.test'), 'outsider@ada.test') $q$), 'ERR:42501');
 select tests.check('CEO can link a login to a staff record',
-  tests.try('ceo', $q$ select link_staff_account((select id from staff where email = 'newbie@ada.test'), 'outsider@ada.test') $q$), 'ok');
+  tests.try('ceo', $q$ select link_staff_account((select id from staff where email = 'outsider@ada.test'), 'outsider@ada.test') $q$), 'ok');
 select tests.check('A linked login can now use the system', pg_temp.n('outsider', 'staff'), '9');
+insert into staff(full_name,email) values ('Pending login','nobody@ada.test');
 select tests.check('Linking an unknown login fails cleanly',
-  tests.try('ceo', $q$ select link_staff_account((select id from staff where email = 'newbie@ada.test'), 'nobody@ada.test') $q$), 'ERR:P0002');
+  tests.try('ceo', $q$ select link_staff_account((select id from staff where email = 'nobody@ada.test'), 'nobody@ada.test') $q$), 'ERR:P0002');
 
 -- Permission administration: no escalation -----------------------------------
 select tests.check('Web lead cannot grant themselves a role',

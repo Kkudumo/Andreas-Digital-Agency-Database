@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import postgres from 'postgres';
-import { RateLimiter, cleanUtm, clip, hashKey, statusFor } from './core.js';
+import { RateLimiter, archiveFilters, cleanUtm, clip, hashKey, statusFor } from './core.js';
 
 // The public API (request handler): a thin HTTP layer over the public_api.* functions. It connects as role ada_public_api,
 // which can run those functions and nothing else. It never builds SQL from request data.
@@ -40,6 +40,14 @@ const reads: Record<string, (h: string, q: URLSearchParams, id?: string) => Prom
   statistics: (h) => sql`select public_api.statistics(${h}) as r`.then((x) => x[0].r),
   documents: (h, q) => sql`select public_api.documents(${h}, ${q.get('type')}) as r`.then((x) => x[0].r),
   document: (h, _q, id) => sql`select public_api.document(${h}, ${id!}) as r`.then((x) => x[0].r),
+  posts: (h,q) => {
+    const f=archiveFilters(q);
+    return sql`select public_api.posts_page(${h},${f.kind},${f.division},${f.query},${f.category},${f.year}::integer,${f.limit}::integer,${f.offset}::integer) as r`.then(x=>x[0].r);
+  },
+  post: (h,_q,id) => {
+    if(!id || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id.length>120) return Promise.resolve(null);
+    return sql`select public_api.post(${h},${id}) as r`.then(x=>x[0].r);
+  },
 };
 
 export async function handle(req: http.IncomingMessage, res: http.ServerResponse) {
@@ -95,8 +103,8 @@ export async function handle(req: http.IncomingMessage, res: http.ServerResponse
     }
 
     if (req.method === 'GET') {
-      let fn = name; if (name === 'vacancies' && id) fn = 'vacancy'; if (name === 'documents' && id) fn = 'document';
-      if (!reads[fn] || (id && fn === name)) return send(res, 404, { error: 'not_found' });
+      let fn = name; if (name === 'vacancies' && id) fn = 'vacancy'; if (name === 'documents' && id) fn = 'document'; if (name === 'posts' && id) fn = 'post';
+      if (!reads[fn] || (id && fn === name) || ((fn==='post'||fn==='document'||fn==='vacancy') && !id)) return send(res, 404, { error: 'not_found' });
       const data = await reads[fn](h, u.searchParams, id);
       if (data === null && id) return send(res, 404, { error: 'not_found' });
       const body = JSON.stringify(data); const etag = '"' + createHash('sha256').update(body).digest('hex').slice(0, 32) + '"';

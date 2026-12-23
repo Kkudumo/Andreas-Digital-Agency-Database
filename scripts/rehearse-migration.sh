@@ -105,6 +105,8 @@ fn="select md5(string_agg(p.oid::regprocedure::text || md5(p.prosrc), '|' order 
 [ "$(psql_ "$SRC_URL" -Atc "$fn")" = "$(psql_ "$DST_URL" -Atc "$fn")" ] || fail "function bodies differ"; ok "every function body is identical"
 tg="select count(*) from pg_trigger t where not t.tgisinternal and t.tgrelid::regclass::text in (select 'public.' || tablename from pg_tables where schemaname = 'public') or (not t.tgisinternal and t.tgrelid::regclass::text in (select tablename from pg_tables where schemaname = 'public'))"
 [ "$(psql_ "$SRC_URL" -Atc "$tg")" = "$(psql_ "$DST_URL" -Atc "$tg")" ] || fail "trigger counts differ"; ok "all triggers present"
+[ "$(psql_ "$DST_URL" -Atc "select audit_chain_verify()->>'valid'")" = "true" ] || fail "restored audit chain invalid"
+[ "$(psql_ "$SRC_URL" -Atc "select audit_chain_verify()::text")" = "$(psql_ "$DST_URL" -Atc "select audit_chain_verify()::text")" ] || fail "restored audit chain checkpoint differs"; ok "audit hash chain valid and checkpoint identical after restore"
 
 echo "== documents survive the restore: records, versions, content references, links, classification, history, immutability"
 [ "$(psql_ "$SRC_URL" -Atc "select document_backup_manifest()::text")" = "$(psql_ "$DST_URL" -Atc "select document_backup_manifest()::text")" ] || fail "document backup manifest differs (records / versions / references / links / classification / history / registry)"

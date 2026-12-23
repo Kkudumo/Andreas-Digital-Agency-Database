@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 const SECRET = 'live-test-secret-live-test-secret-123456';
 const DB = 'postgresql://postgres:postgres@localhost:5432/ada_live';
+// Synthetic invitation-only password state for browser integration; never used outside the pilot.
+let invitedPassword=null, invitationConsumed=false;
 const b64 = (x) => Buffer.from(x).toString('base64url');
 const sign = (p) => { const h = b64(JSON.stringify({ alg: 'HS256', typ: 'JWT' })), b = b64(JSON.stringify(p)); return `${h}.${b}.${crypto.createHmac('sha256', SECRET).update(`${h}.${b}`).digest('base64url')}`; };
 const userByEmail = (e) => { const r = execFileSync('psql', ['-X', '-At', '-F', '|', DB, '-c', `select id, email from auth.users where email = '${e.replace(/'/g, '')}'`], { encoding: 'utf8' }).trim(); if (!r) return null; const [id, email] = r.split('|'); return { id, email }; };
@@ -17,7 +19,7 @@ const session = (u) => { const exp = Math.floor(Date.now() / 1000) + 3600; retur
 // bucket policies (document_storage_can -> document_can) allow or refuse.
 const STORE = process.env.PILOT_STORE_DIR || '/tmp/ada-live-storage'; fs.mkdirSync(STORE, { recursive: true });
 const bearer = (req) => { const t = (req.headers.authorization ?? '').replace(/^Bearer /, ''); const [h, p, s] = t.split('.'); if (!s || crypto.createHmac('sha256', SECRET).update(`${h}.${p}`).digest('base64url') !== s) return null; try { const c = JSON.parse(Buffer.from(p, 'base64url').toString()); return c.role === 'authenticated' ? c.sub : null; } catch { return null; } };
-const asUser = (uid, sql) => execFileSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', DB, '-c', `begin; select set_config('request.jwt.claim.sub', '${uid.replace(/[^0-9a-f-]/g, '')}', true); set local role authenticated; ${sql}; commit;`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const asUser = (uid, sql) => execFileSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', DB, '-c', `begin; select set_config('request.jwt.claim.sub', '${uid.replace(/[^0-9a-f-]/g, '')}', true); select set_config('request.jwt.claims', '{"aal":"aal2"}', true); set local role authenticated; ${sql}; commit;`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const q = (x) => `'${String(x).replace(/'/g, "''")}'`;
 const rawBody = (req) => new Promise((ok) => { const c = []; req.on('data', (d) => c.push(d)); req.on('end', () => ok(Buffer.concat(c))); });
 const filePart = (buf, ctype) => { const m = /boundary=(.+)$/.exec(ctype ?? ''); if (!m) return buf; const b = Buffer.from('--' + m[1]); let i = 0; while ((i = buf.indexOf(b, i)) >= 0) { const hdrEnd = buf.indexOf('\r\n\r\n', i); if (hdrEnd < 0) break; const head = buf.slice(i, hdrEnd).toString('latin1'); const next = buf.indexOf(b, hdrEnd); if (/filename=|name=""/.test(head) || /Content-Type/i.test(head)) return buf.slice(hdrEnd + 4, next - 2); i = next < 0 ? buf.length : next; } return buf; };
@@ -33,13 +35,22 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/auth/v1/token') {
     const b = JSON.parse((await body(req)) || '{}');
     if (url.searchParams.get('grant_type') === 'refresh_token') { const u = userById(String(b.refresh_token).slice(2)); return u ? json(200, session(u)) : json(400, { error: 'bad refresh' }); }
-    const u = userByEmail(b.email ?? ''); return u ? json(200, session(u)) : json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials' });
+    const u = userByEmail(b.email ?? ''); if(b.email==='outsider@ada.test'&&invitedPassword!==null&&b.password!==invitedPassword)return json(400,{error:'invalid_grant',error_description:'Invalid login credentials'}); return u ? json(200, session(u)) : json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials' });
   }
   if (process.env.GW_DEBUG) console.log(req.method, url.pathname, req.headers.authorization ? 'auth' : 'noauth');
+  if (url.pathname === '/auth/v1/verify' && req.method==='POST') {
+    const info=JSON.parse((await body(req))||'{}');
+    if(info.email!=='outsider@ada.test' || info.type!=='invite' || info.token!=='12345678' || invitationConsumed)return json(400,{message:'Invalid or expired invitation'});
+    const u=userByEmail(info.email);
+    if(!u)return json(400,{message:'Invalid invitation'});
+    invitationConsumed=true;
+    execFileSync('psql',['-X','-q','-v','ON_ERROR_STOP=1',DB,'-c',"update auth.users set email_confirmed_at=now() where email='outsider@ada.test'"]);
+    return json(200,session(u));
+  }
   if (url.pathname === '/auth/v1/user') {
     const t = (req.headers.authorization ?? '').replace(/^Bearer /, ''); const [h, p, s] = t.split('.');
     if (!s || crypto.createHmac('sha256', SECRET).update(`${h}.${p}`).digest('base64url') !== s) return json(401, { msg: 'invalid token' });
-    const u = userById(JSON.parse(Buffer.from(p, 'base64url').toString()).sub); return u ? json(200, userJson(u)) : json(401, { msg: 'no user' });
+    const u = userById(JSON.parse(Buffer.from(p, 'base64url').toString()).sub); if(req.method==='PUT'){const info=JSON.parse((await body(req))||'{}');if(!u||u.email!=='outsider@ada.test'||!invitationConsumed||typeof info.password!=='string'||info.password.length<12)return json(400,{message:'Invalid synthetic password update'});invitedPassword=info.password;return json(200,userJson(u));} return u ? json(200, userJson(u)) : json(401, { msg: 'no user' });
   }
   if (url.pathname === '/auth/v1/logout') { res.writeHead(204); return res.end(); }
   if (url.pathname.startsWith('/rest/v1/')) {
@@ -76,4 +87,4 @@ http.createServer(async (req, res) => {
     return json(404, { error: 'not found' });
   }
   json(404, { error: 'not found' });
-}).listen(54321, () => console.log('gateway on 54321'));
+}).listen(54321, '127.0.0.1', () => console.log('gateway on 54321'));

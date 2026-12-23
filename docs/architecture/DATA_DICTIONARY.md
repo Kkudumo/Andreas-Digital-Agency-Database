@@ -370,6 +370,18 @@ Row-level security is enabled on every table; the policies are in the migrations
 | `created_at` | timestamp with time zone | yes | now() |  |
 | `updated_at` | timestamp with time zone | yes | now() |  |
 
+## `audit_chain_entries`
+
+**Purpose:** append-only derived SHA-256 integrity chain over the existing redacted audit log. No API table access. [class: confidential]
+
+| Column | Type | Required | Default | References |
+|---|---|---|---|---|
+| `chain_seq` | bigint | yes |  |  |
+| `audit_id` | bigint | yes |  | `audit_log` |
+| `previous_hash` | bytea | yes |  |  |
+| `entry_hash` | bytea | yes |  |  |
+| `hash_version` | smallint | yes | 1 |  |
+
 ## `audit_log`
 
 **Purpose:** immutable record of who changed what, when, from what to what. Written only by triggers. [class: restricted]
@@ -1626,6 +1638,64 @@ _(no description)_
 | `created_by` | uuid | no |  | `staff` |
 | `created_at` | timestamp with time zone | yes | now() |  |
 | `updated_at` | timestamp with time zone | yes | now() |  |
+
+## `finance_period_closes`
+
+**Purpose:** an immutable receivables reporting close in Africa/Windhoek; one per month end. [class: confidential]
+
+| Column | Type | Required | Default | References |
+|---|---|---|---|---|
+| `id` | uuid | yes | gen_random_uuid() |  |
+| `period_end` | date | yes |  |  |
+| `cutoff_exclusive` | timestamp with time zone | yes |  |  |
+| `closed_at` | timestamp with time zone | yes | clock_timestamp() |  |
+| `closed_by` | uuid | yes |  | `staff` |
+| `reason` | text | yes |  |  |
+
+## `finance_receivables_correction_requests`
+
+**Purpose:** scoped, expiring, evidence-based request to restate one frozen receivables amount. No mutation of the original report. [class: confidential]
+
+| Column | Type | Required | Default | References |
+|---|---|---|---|---|
+| `id` | uuid | yes | gen_random_uuid() |  |
+| `snapshot_id` | uuid | yes |  | `finance_receivables_snapshots` |
+| `approval_request_id` | uuid | yes |  | `approval_requests` |
+| `prior_balance` | numeric(14,2) | yes |  |  |
+| `proposed_balance` | numeric(14,2) | yes |  |  |
+| `reason` | text | yes |  |  |
+| `evidence_reference` | text | yes |  |  |
+| `requested_by` | uuid | yes |  | `staff` |
+| `requested_at` | timestamp with time zone | yes | clock_timestamp() |  |
+| `expires_at` | timestamp with time zone | yes |  |  |
+
+## `finance_receivables_restatements`
+
+**Purpose:** append-only approved receivables restatements; current report uses latest revision. Original cutoff value remains forever. [class: confidential]
+
+| Column | Type | Required | Default | References |
+|---|---|---|---|---|
+| `id` | uuid | yes | gen_random_uuid() |  |
+| `snapshot_id` | uuid | yes |  | `finance_receivables_snapshots` |
+| `request_id` | uuid | yes |  | `finance_receivables_correction_requests` |
+| `revision_no` | integer | yes |  |  |
+| `new_balance` | numeric(14,2) | yes |  |  |
+| `applied_at` | timestamp with time zone | yes | clock_timestamp() |  |
+
+## `finance_receivables_snapshots`
+
+**Purpose:** one immutable open invoice amount as recorded at the month-end cutoff. Caller visibility follows the current invoice access policy. [class: confidential]
+
+| Column | Type | Required | Default | References |
+|---|---|---|---|---|
+| `id` | uuid | yes | gen_random_uuid() |  |
+| `close_id` | uuid | yes |  | `finance_period_closes` |
+| `invoice_id` | uuid | yes |  | `invoices` |
+| `client_id` | uuid | yes |  | `clients` |
+| `client_name` | text | yes |  |  |
+| `currency` | character(3) | yes |  |  |
+| `due_date` | date | no |  |  |
+| `balance` | numeric(14,2) | yes |  |  |
 
 ## `finance_settings`
 

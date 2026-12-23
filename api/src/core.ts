@@ -33,3 +33,16 @@ export function cleanUtm(v: unknown): Record<string, string> {
   if (v && typeof v === 'object') for (const k of UTM_KEYS) { const s = clip((v as any)[k], 200); if (s) out[k] = s; }
   return out;
 }
+
+/** Public archive filters. All SQL values remain bound parameters. */
+export function archiveFilters(q: URLSearchParams) {
+  const bad = () => Object.assign(new Error('invalid_archive_filter'), { status: 422 });
+  const integer = (name: string, fallback: number | null, min: number, max: number) => {
+    const v=q.get(name); if(v===null) return fallback;
+    if(!/^\d+$/.test(v) || Number(v)<min || Number(v)>max) throw bad();
+    return Number(v);
+  };
+  const field=(name:string,max:number)=>{const v=q.get(name)?.trim()||null;if(v && v.length>max)throw bad();return v;};
+  const kind=field('kind',16); if(kind && !['journal','news','announcement','update','editorial'].includes(kind)) throw bad();
+  return {kind,division:field('division',80),query:field('q',160),category:field('category',80),year:integer('year',null,1900,2200),limit:integer('limit',8,1,50)!,offset:integer('offset',0,0,100000)!};
+}

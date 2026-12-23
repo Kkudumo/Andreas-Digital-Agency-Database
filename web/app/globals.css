@@ -667,3 +667,26 @@ a.div-tile .open { font: 900 10px/1 var(--label-font); letter-spacing: .06em; co
 form.inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 form.inline input { flex: 1 1 220px; min-width: 0; }
 .id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .75rem; color: var(--muted); }
+
+/* Project document library: an accessible 3D shelf over the actual private document workspace. */
+.project-document-browser { min-width:0; }
+.document-shelf-header,.document-preview-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.document-shelf-header p { margin:.25rem 0 0; }
+.document-shelf-controls { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.document-shelf { display:flex; gap:16px; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; perspective:1000px; padding:20px 10px 26px; }
+.project-document-browser .office-document-card { position:relative; flex:0 0 190px; min-height:180px; display:flex; flex-direction:column; align-items:flex-start; gap:.6rem; padding:15px; text-align:left; color:var(--text); border:1px solid var(--line); border-radius:12px; background:var(--card); box-shadow:6px 10px 22px rgba(10,34,65,.13); scroll-snap-align:center; transform:rotateY(-9deg) translateZ(-12px); transition:transform .22s ease, box-shadow .22s ease, border-color .22s ease; }
+.project-document-browser .office-document-card:hover,.project-document-browser .office-document-card:focus-visible,.project-document-browser .office-document-card[data-selected='true'] { transform:rotateY(0deg) translateY(-4px); border-color:var(--accent); box-shadow:0 12px 26px rgba(10,34,65,.22); }
+.office-document-card:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.document-card-mark { width:36px; height:44px; display:grid; justify-items:start; align-content:center; gap:4px; padding:7px; background:color-mix(in srgb,var(--accent) 11%,var(--card)); border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line)); border-radius:4px 10px 4px 4px; }
+.document-card-mark i { background:var(--accent); height:2px; width:18px; display:block; }
+.document-card-mark i:last-child { width:10px; }
+.document-card-kind { text-transform:uppercase; letter-spacing:.09em; font-size:.67rem; font-weight:700; color:var(--accent); }
+.office-document-card strong { overflow-wrap:anywhere; font-size:.92rem; }
+.document-card-meta { color:var(--muted); font-size:.7rem; margin-top:auto; }
+.document-preview { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--card); padding:16px; min-width:0; }
+.document-preview-header { padding-bottom:12px; border-bottom:1px solid var(--line); margin-bottom:12px; }
+.document-preview-header h3 { margin:.2rem 0 0; overflow-wrap:anywhere; }
+.document-preview .office-pdf { height:clamp(420px,70vh,900px); }
+.document-shelf-empty { padding:16px; border:1px dashed var(--line); border-radius:8px; }
+@media(max-width:640px) { .project-document-browser .office-document-card { flex-basis:164px; min-height:160px; transform:none; } .document-preview { padding:10px; } }
+@media(prefers-reduced-motion:reduce) { .project-document-browser .office-document-card,.project-document-browser .office-document-card:hover,.project-document-browser .office-document-card:focus-visible,.project-document-browser .office-document-card[data-selected='true'] { transition:none; transform:none; } }

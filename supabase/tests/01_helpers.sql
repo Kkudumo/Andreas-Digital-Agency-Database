@@ -9,6 +9,7 @@ create function tests.try(p_user text, p_sql text) returns text language plpgsql
 declare n bigint;
 begin
   perform set_config('request.jwt.claim.sub', case when p_user is null then '' else tests.uid(p_user)::text end, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', tests.uid(p_user), 'aal', coalesce(nullif(current_setting('tests.assurance',true),''),'aal2'))::text, true);
   set local role authenticated;
   begin
     execute p_sql;
@@ -26,6 +27,7 @@ create function tests.scalar(p_user text, p_sql text) returns text language plpg
 declare v text;
 begin
   perform set_config('request.jwt.claim.sub', case when p_user is null then '' else tests.uid(p_user)::text end, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', tests.uid(p_user), 'aal', coalesce(nullif(current_setting('tests.assurance',true),''),'aal2'))::text, true);
   set local role authenticated;
   begin
     execute p_sql into v;
@@ -42,6 +44,7 @@ create function tests.scalar_anon(p_sql text) returns text language plpgsql as $
 declare v text;
 begin
   perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '{}', true);
   set local role anon;
   begin
     execute p_sql into v;
@@ -214,6 +217,7 @@ $$;
 create function tests.try_msg(p_user text, p_sql text) returns text language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', case when p_user is null then '' else tests.uid(p_user)::text end, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', tests.uid(p_user), 'aal', coalesce(nullif(current_setting('tests.assurance',true),''),'aal2'))::text, true);
   set local role authenticated;
   begin
     execute p_sql;
@@ -277,6 +281,7 @@ create function tests.outcome(p_user text, p_sql text) returns text language plp
 declare v text;
 begin
   perform set_config('request.jwt.claim.sub', case when p_user is null then '' else tests.uid(p_user)::text end, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', tests.uid(p_user), 'aal', coalesce(nullif(current_setting('tests.assurance',true),''),'aal2'))::text, true);
   set local role authenticated;
   begin
     execute p_sql into v;
@@ -539,6 +544,7 @@ end $$;
 create function tests.try_service(p_sql text) returns text language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '{}', true);
   set local role service_role;
   begin
     execute p_sql;
@@ -554,6 +560,7 @@ create function tests.scalar_service(p_sql text) returns text language plpgsql a
 declare v text;
 begin
   perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '{}', true);
   set local role service_role;
   begin
     execute p_sql into v;

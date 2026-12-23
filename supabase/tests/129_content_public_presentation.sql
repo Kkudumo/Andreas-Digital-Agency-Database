@@ -1,0 +1,14 @@
+begin;
+select tests.setup();
+select tests.setup_hr();
+update websites set capabilities=capabilities||array['content.read'] where id=(select id from tests.ids where key='site:main') and not ('content.read'=any(capabilities));
+select tests.remember('p:byline',tests.scalar('web_lead',format($q$insert into content_posts(kind,title,slug,excerpt,body,division_id,public_author,cover_alt) values('news','Official announcement','official-byline','Public account','[{"id":"1","type":"paragraph","text":"Public summary"}]',%L,'ADA Editorial','Illustrative public photo') returning id::text$q$,tests.id('div:web'))));
+select tests.scalar('ceo',format('select content_transition(%L,''published'')::text',tests.id('p:byline')));
+select tests.check('public byline and accessibility text exposed without staff ID',(select concat_ws('|',j->>'public_author',j->>'cover_alt',(j?'author_staff_id')::text) from (select tests.pub('main','post',quote_literal('official-byline'))::jsonb j) x),'ADA Editorial|Illustrative public photo|false');
+select tests.check('changing public byline as staff invalidates prior approval',tests.try('web_lead',format('update content_posts set public_author=''New desk'' where id=%L',tests.id('p:byline'))),'ok');
+select tests.check('updated byline is still draft and not public',concat_ws('|',(select status::text from content_posts where id=tests.id('p:byline')),coalesce(tests.pub('main','post',quote_literal('official-byline')),'-')),'draft|-');
+select tests.check('CEO sets explicit month precision',tests.try('ceo',format('update content_posts set public_date_label=''October 2026'',source_date_precision=''month'',display_date=''2026-10-01T00:00:00+02:00'' where id=%L',tests.id('p:byline'))),'ok');
+select tests.scalar('ceo',format('select content_transition(%L,''published'')::text',tests.id('p:byline')));
+select tests.check('month-only historical source preserves honest label and omits exact timestamp',(select concat_ws('|',j->>'date_label',(j?'published_at')::text) from (select tests.pub('main','post',quote_literal('official-byline'))::jsonb j) x),'October 2026|false');
+select tests.finish();
+rollback;

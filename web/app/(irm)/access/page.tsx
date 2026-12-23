@@ -20,7 +20,7 @@ export default async function AccessPage() {
   const list = (roles ?? []) as any[];
   return (
     <>
-      <PageHead title="Access control" sub="Who holds which role, and what each role may do. Roles are changed through reviewed database changes, not here." />
+      <PageHead title="Access control" sub="Who holds which role, and what each role may do. Role definitions remain reviewed database changes. Manage individual assignments in the Staff directory." />
       {list.length === 0 ? <section className="card"><Empty>No roles visible.</Empty></section> : list.map((r) => {
         const keys = (byRole.get(r.id) ?? []).filter(Boolean).sort(); const modules = new Map<string, string[]>();
         for (const k of keys) { const [m, a] = k.split('.'); (modules.get(m) ?? modules.set(m, []).get(m)!).push(a); }
